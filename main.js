@@ -485,6 +485,7 @@ let flywheelDrive = false;
 let backspinTorque = 0.4;
 let torqueSpike = 0;
 let nextSpikeTime = 8.0;
+let currentFogCycle = 0;
 
 const challenges = [
   {
@@ -620,10 +621,11 @@ verifyBtn.addEventListener('click', () => {
   const diff = Math.abs(st.ratio - ch.targetRatio);
   if (diff <= ch.tolerance) {
     const accuracy = Math.max(0, Math.round((1 - diff / ch.tolerance) * 100));
-    const pts = 100 + accuracy;
+    const fogBonus = currentFogCycle < 0.65 ? 50 : 0;
+    const pts = 100 + accuracy + fogBonus;
     score += pts;
     scoreReadoutEl.textContent = `SCORE: ${score}`;
-    challengeStatusEl.textContent = `LOCKED (${accuracy}%)`;
+    challengeStatusEl.textContent = fogBonus > 0 ? `LOCKED (${accuracy}% +${fogBonus} BONUS)` : `LOCKED (${accuracy}%)`;
     challengeStatusEl.classList.add('locked');
     triggerPluck();
 
@@ -839,6 +841,7 @@ function animate() {
 
   // Drifting fog that gradually covers the turbine pit
   const fogCycle = (Math.sin(elapsed * 0.12 - Math.PI / 2) + 1) * 0.5; // 0 -> 1 -> 0
+  currentFogCycle = fogCycle;
   const fogDensity = 0.022 + fogCycle * 0.055;
   scene.fog.density = fogDensity;
 
