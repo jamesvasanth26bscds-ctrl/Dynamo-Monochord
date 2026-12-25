@@ -521,6 +521,15 @@ function updateReadout() {
   ratioReadout.textContent = `Ratio: ${r.toFixed(3)} | ${freq.toFixed(1)} Hz`;
   waveReadout.textContent = `Active Length: ${(r * 100).toFixed(1)}% | Vibration Speed: ${mult.toFixed(2)}× Fundamental`;
   st.bridge.position.z = st.nutZ + STRING_LENGTH * r;
+
+  const ch = challenges[currentChallengeIdx];
+  if (ch && Math.abs(r - ch.targetRatio) <= ch.tolerance) {
+    challengeStatusEl.textContent = 'IN RANGE';
+    challengeStatusEl.classList.add('locked');
+  } else if (challengeStatusEl.textContent === 'IN RANGE') {
+    challengeStatusEl.textContent = 'ALIGNING';
+    challengeStatusEl.classList.remove('locked');
+  }
 }
 
 function updateChallengeUI() {
