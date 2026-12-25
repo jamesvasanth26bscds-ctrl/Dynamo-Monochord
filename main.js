@@ -469,6 +469,8 @@ let activeStationIdx = 0;
 let flowSpeed = 1.0;
 let flywheelDrive = false;
 let backspinTorque = 0.4;
+let torqueSpike = 0;
+let nextSpikeTime = 8.0;
 
 const challenges = [
   {
@@ -509,6 +511,8 @@ const audioToggle = document.getElementById('audio-toggle');
 const driveToggle = document.getElementById('drive-toggle');
 const torqueReadout = document.getElementById('torque-readout');
 const torqueBarFill = document.getElementById('torque-bar-fill');
+const stabilizeBtn = document.getElementById('stabilize-btn');
+const torqueHint = document.getElementById('torque-hint');
 const inspectorTitle = document.getElementById('inspector-title');
 const inspectorDesc = document.getElementById('inspector-desc');
 const pluckBtn = document.getElementById('pluck-btn');
@@ -640,8 +644,23 @@ driveToggle.addEventListener('click', () => {
   driveToggle.classList.toggle('active', flywheelDrive);
 });
 
+stabilizeBtn.addEventListener('click', () => {
+  torqueSpike = 0;
+  stabilizeBtn.classList.remove('active');
+  torqueHint.textContent = 'Instrument stabilized. Bridge positioning ready.';
+  torqueHint.style.color = '#56d364';
+  setTimeout(() => {
+    torqueHint.textContent = 'Excessive torque (>75%) resists bridge movement. Stabilize spikes before positioning.';
+    torqueHint.style.color = '#8ba3bc';
+  }, 1500);
+});
 // Nudge buttons & Keyboard Arrow controls
 function setActiveRatio(newRatio) {
+  if (torqueSpike > 0.2) {
+    torqueHint.textContent = 'TORQUE SPIKE! Click STABILIZE INSTRUMENT first.';
+    torqueHint.style.color = '#ef4444';
+    return;
+  }
   const current = stations[activeStationIdx].ratio;
   const resistance = backspinTorque > 0.75 ? 0.45 : 1.0;
   const adjusted = current + (newRatio - current) * resistance;
@@ -793,9 +812,21 @@ function animate() {
   posAttr.needsUpdate = true;
   waterGeo.computeVertexNormals();
 
+  // Periodic backspin torque spikes
+  if (elapsed >= nextSpikeTime) {
+    torqueSpike = 0.55;
+    nextSpikeTime = elapsed + 11 + Math.random() * 6;
+    stabilizeBtn.classList.add('active');
+    torqueHint.textContent = 'TORQUE SPIKE! Stabilize the instrument before moving the bridge.';
+    torqueHint.style.color = '#f59e0b';
+  }
+  if (torqueSpike > 0) {
+    torqueSpike = Math.max(0, torqueSpike - dt * 0.04);
+  }
+
   // Update backspin torque from flywheel rotation
   const baseTorque = Math.min(1, Math.max(0.05, (flowSpeed - 0.2) / 1.8));
-  backspinTorque = Math.min(1, Math.max(0, baseTorque + Math.sin(elapsed * 4.5 * flowSpeed) * 0.04));
+  backspinTorque = Math.min(1, Math.max(0, baseTorque + torqueSpike + Math.sin(elapsed * 4.5 * flowSpeed) * 0.04));
   const torquePct = Math.round(backspinTorque * 100);
   torqueReadout.textContent = backspinTorque > 0.75 ? `${torquePct}% (EXCESSIVE)` : `${torquePct}%`;
   torqueReadout.style.color = backspinTorque > 0.75 ? '#ef4444' : '#5eb3f6';
