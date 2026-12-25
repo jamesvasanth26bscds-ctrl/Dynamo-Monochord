@@ -496,6 +496,8 @@ const challenges = [
   }
 ];
 let currentChallengeIdx = 0;
+let score = 0;
+let levelComplete = false;
 
 // UI Elements
 const bridgeSlider = document.getElementById('bridge-slider');
@@ -509,6 +511,7 @@ const inspectorDesc = document.getElementById('inspector-desc');
 const pluckBtn = document.getElementById('pluck-btn');
 const verifyBtn = document.getElementById('verify-btn');
 const challengeStepEl = document.getElementById('challenge-step');
+const scoreReadoutEl = document.getElementById('score-readout');
 const challengeStatusEl = document.getElementById('challenge-status');
 const challengeTitleEl = document.getElementById('challenge-title');
 const challengeDescEl = document.getElementById('challenge-desc');
@@ -577,17 +580,40 @@ document.querySelectorAll('.preset-btn').forEach((btn) => {
 pluckBtn.addEventListener('click', () => triggerPluck());
 
 verifyBtn.addEventListener('click', () => {
+  if (levelComplete) {
+    levelComplete = false;
+    score = 0;
+    currentChallengeIdx = 0;
+    scoreReadoutEl.textContent = 'SCORE: 0';
+    verifyBtn.textContent = 'LOCK RATIO';
+    updateChallengeUI();
+    return;
+  }
+
   const ch = challenges[currentChallengeIdx];
   const st = stations[activeStationIdx];
   const diff = Math.abs(st.ratio - ch.targetRatio);
   if (diff <= ch.tolerance) {
-    challengeStatusEl.textContent = 'LOCKED';
+    const accuracy = Math.max(0, Math.round((1 - diff / ch.tolerance) * 100));
+    const pts = 100 + accuracy;
+    score += pts;
+    scoreReadoutEl.textContent = `SCORE: ${score}`;
+    challengeStatusEl.textContent = `LOCKED (${accuracy}%)`;
     challengeStatusEl.classList.add('locked');
     triggerPluck();
+
     setTimeout(() => {
-      currentChallengeIdx = (currentChallengeIdx + 1) % challenges.length;
-      updateChallengeUI();
-    }, 1400);
+      if (currentChallengeIdx + 1 >= challenges.length) {
+        levelComplete = true;
+        challengeStepEl.textContent = 'STARTER LEVEL COMPLETE';
+        challengeTitleEl.textContent = `Final Score: ${score} pts`;
+        challengeDescEl.textContent = 'All 4 harmonic string divisions synchronized! Click RESTART LEVEL to play again.';
+        verifyBtn.textContent = 'RESTART LEVEL';
+      } else {
+        currentChallengeIdx += 1;
+        updateChallengeUI();
+      }
+    }, 1200);
   } else {
     challengeStatusEl.textContent = 'OFF-RATIO';
     setTimeout(() => {
