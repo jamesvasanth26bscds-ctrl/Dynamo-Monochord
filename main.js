@@ -474,27 +474,31 @@ let nextSpikeTime = 8.0;
 
 const challenges = [
   {
-    title: 'Octave Division — 1 : 2 (0.500)',
-    desc: 'Slide the movable bridge to exactly 1/2 of the string length to double the fundamental frequency.',
+    title: 'Station A — Octave Division (1 : 2)',
+    desc: 'Set Station A (Bass) bridge to 1/2 (0.500). Press 1/2/3 or click any 3D assembly to switch.',
     targetRatio: 0.5,
+    stationIndex: 0,
     tolerance: 0.015
   },
   {
-    title: 'Perfect Fifth — 2 : 3 (0.667)',
-    desc: 'Position the bridge at 2/3 of the string length to produce a resonant Perfect Fifth.',
+    title: 'Station B — Perfect Fifth (2 : 3)',
+    desc: 'Switch to Station B (Tenor) and set its bridge to 2/3 (0.667) while managing torque.',
     targetRatio: 2 / 3,
+    stationIndex: 1,
     tolerance: 0.015
   },
   {
-    title: 'Perfect Fourth — 3 : 4 (0.750)',
-    desc: 'Divide the string at 3/4 of its length to lock in the Perfect Fourth harmonic.',
+    title: 'Station C — Perfect Fourth (3 : 4)',
+    desc: 'Switch to Station C (Treble) and position its bridge at 3/4 (0.750) to lock the chord.',
     targetRatio: 0.75,
+    stationIndex: 2,
     tolerance: 0.015
   },
   {
-    title: 'Major Third — 4 : 5 (0.800)',
-    desc: 'Set the movable bridge to 4/5 of the string length to complete the harmonic synchronization.',
+    title: 'Station A — Major Third (4 : 5)',
+    desc: 'Return to Station A and set its bridge to 4/5 (0.800) to complete harmonic synchronization.',
     targetRatio: 0.8,
+    stationIndex: 0,
     tolerance: 0.015
   }
 ];
@@ -683,6 +687,13 @@ window.addEventListener('keydown', (e) => {
     setActiveRatio(stations[activeStationIdx].ratio - 0.01);
   } else if (e.key === 'ArrowRight') {
     setActiveRatio(stations[activeStationIdx].ratio + 0.01);
+  } else if (e.key === '1' || e.key === '2' || e.key === '3') {
+    activeStationIdx = parseInt(e.key, 10) - 1;
+    document.querySelectorAll('.station-tab').forEach((b, i) => {
+      b.classList.toggle('active', i === activeStationIdx);
+    });
+    bridgeSlider.value = stations[activeStationIdx].ratio;
+    updateReadout();
   }
 });
 
