@@ -468,6 +468,7 @@ function pluckAudio(freq) {
 let activeStationIdx = 0;
 let flowSpeed = 1.0;
 let flywheelDrive = false;
+let backspinTorque = 0.4;
 
 const challenges = [
   {
@@ -506,6 +507,8 @@ const waveReadout = document.getElementById('wave-readout');
 const flowSlider = document.getElementById('flow-slider');
 const audioToggle = document.getElementById('audio-toggle');
 const driveToggle = document.getElementById('drive-toggle');
+const torqueReadout = document.getElementById('torque-readout');
+const torqueBarFill = document.getElementById('torque-bar-fill');
 const inspectorTitle = document.getElementById('inspector-title');
 const inspectorDesc = document.getElementById('inspector-desc');
 const pluckBtn = document.getElementById('pluck-btn');
@@ -639,7 +642,10 @@ driveToggle.addEventListener('click', () => {
 
 // Nudge buttons & Keyboard Arrow controls
 function setActiveRatio(newRatio) {
-  const clamped = Math.min(0.95, Math.max(0.2, newRatio));
+  const current = stations[activeStationIdx].ratio;
+  const resistance = backspinTorque > 0.75 ? 0.45 : 1.0;
+  const adjusted = current + (newRatio - current) * resistance;
+  const clamped = Math.min(0.95, Math.max(0.2, adjusted));
   stations[activeStationIdx].ratio = clamped;
   bridgeSlider.value = clamped;
   updateReadout();
@@ -786,6 +792,23 @@ function animate() {
   }
   posAttr.needsUpdate = true;
   waterGeo.computeVertexNormals();
+
+  // Update backspin torque from flywheel rotation
+  const baseTorque = Math.min(1, Math.max(0.05, (flowSpeed - 0.2) / 1.8));
+  backspinTorque = Math.min(1, Math.max(0, baseTorque + Math.sin(elapsed * 4.5 * flowSpeed) * 0.04));
+  const torquePct = Math.round(backspinTorque * 100);
+  torqueReadout.textContent = backspinTorque > 0.75 ? `${torquePct}% (EXCESSIVE)` : `${torquePct}%`;
+  torqueReadout.style.color = backspinTorque > 0.75 ? '#ef4444' : '#5eb3f6';
+  torqueBarFill.style.width = `${torquePct}%`;
+  torqueBarFill.classList.toggle('excessive', backspinTorque > 0.75);
+
+  // Excessive backspin torque causes slight bridge drift
+  if (backspinTorque > 0.75 && !draggingBridge) {
+    const st = stations[activeStationIdx];
+    st.ratio = Math.max(0.2, st.ratio - dt * 0.018 * (backspinTorque - 0.75));
+    bridgeSlider.value = st.ratio;
+    updateReadout();
+  }
 
   // Update flywheels & vibrating strings
   stations.forEach((st, idx) => {

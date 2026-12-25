@@ -51,6 +51,16 @@
       <span class="label">HYDRO FLOW</span>
       <input type="range" id="flow-slider" min="0.2" max="2.0" step="0.05" value="1.0" />
     </div>
+    <div class="control-group">
+      <div class="control-header">
+        <span class="label">BACKSPIN TORQUE</span>
+        <span id="torque-readout" class="label" style="color: #5eb3f6;">41%</span>
+      </div>
+      <div class="torque-bar-bg">
+        <div id="torque-bar-fill" class="torque-bar-fill"></div>
+      </div>
+      <span class="label" style="color: #8ba3bc; font-weight: 500; text-transform: none; letter-spacing: 0;">Excessive torque (&gt;75%) resists bridge movement and causes drift. Lower Hydro Flow to stabilize.</span>
+    </div>
     <button id="audio-toggle" class="secondary-btn">Audio: ON (Click to Mute)</button>
     <button id="drive-toggle" class="secondary-btn">Flywheel Drive: OFF</button>
   </div>
