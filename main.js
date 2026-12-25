@@ -403,6 +403,19 @@ stationConfigs.forEach((cfg, idx) => {
   interactiveMeshes.push(stringHitBox);
   stGroup.add(stringHitBox);
 
+  // Glowing target indicator on the rail (fades as fog thickens)
+  const targetMarkerMat = new THREE.MeshBasicMaterial({
+    color: 0x56d364,
+    transparent: true,
+    opacity: 0.95
+  });
+  const targetMarker = new THREE.Mesh(
+    new THREE.BoxGeometry(0.32, 0.06, 0.06),
+    targetMarkerMat
+  );
+  targetMarker.position.set(-0.35, 0.39, nutZ + STRING_LENGTH * 0.5);
+  stGroup.add(targetMarker);
+
   scene.add(stGroup);
 
   stations.push({
@@ -411,6 +424,7 @@ stationConfigs.forEach((cfg, idx) => {
     group: stGroup,
     flywheel: flywheelGroup,
     bridge,
+    targetMarker,
     coilLed,
     stringGeo,
     nutZ,
@@ -822,6 +836,23 @@ function animate() {
   }
   posAttr.needsUpdate = true;
   waterGeo.computeVertexNormals();
+
+  // Drifting fog that gradually covers the turbine pit
+  const fogCycle = (Math.sin(elapsed * 0.12 - Math.PI / 2) + 1) * 0.5; // 0 -> 1 -> 0
+  const fogDensity = 0.022 + fogCycle * 0.055;
+  scene.fog.density = fogDensity;
+
+  // Fade target indicators as fog approaches
+  const targetVisibility = Math.max(0.1, 1 - fogCycle * 0.88);
+  const activeCh = challenges[currentChallengeIdx];
+  stations.forEach((st, idx) => {
+    const isTargetStation = activeCh && activeCh.stationIndex === idx && !levelComplete;
+    st.targetMarker.visible = isTargetStation;
+    if (isTargetStation) {
+      st.targetMarker.position.z = st.nutZ + STRING_LENGTH * activeCh.targetRatio;
+      st.targetMarker.material.opacity = targetVisibility;
+    }
+  });
 
   // Periodic backspin torque spikes
   if (elapsed >= nextSpikeTime) {
