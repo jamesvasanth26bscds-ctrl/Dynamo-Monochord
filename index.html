@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dynamo Monochord — Hydroelectric Harmonic Pit</title>
+  <link rel="stylesheet" href="style.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="canvas-container"></div>
+
+  <!-- Top-Left Title & Objective Banner -->
+  <header class="hud-panel top-left">
+    <div class="badge">HYDRO-HARMONIC LAB // PIT-04</div>
+    <h1>Dynamo Monochord</h1>
+    <p class="objective-text">
+      <strong>Objective:</strong> Divide the vibrating strings into exact harmonic ratios using the movable bridges to synchronize the flywheel-coil dynamos.
+    </p>
+    <div class="challenge-box">
+      <div class="challenge-header">
+        <span id="challenge-step">TARGET 1 OF 4</span>
+        <span id="challenge-status" class="status-pill">ALIGNING</span>
+      </div>
+      <div id="challenge-title" class="challenge-title">Octave Division — 1 : 2 (0.500)</div>
+      <div class="challenge-desc" id="challenge-desc">
+        Slide the movable bridge to exactly <strong>1/2</strong> of the string length to double the fundamental frequency.
+      </div>
+    </div>
+  </header>
+
+  <!-- Top-Right Camera & Audio Controls -->
+  <div class="hud-panel top-right">
+    <div class="control-group">
+      <span class="label">CAMERA VIEW</span>
+      <div class="btn-row">
+        <button class="cam-btn active" data-cam="overview">Pit Overview</button>
+        <button class="cam-btn" data-cam="deck">Monochord Deck</button>
+        <button class="cam-btn" data-cam="closeup">Flywheel-Coil</button>
+      </div>
+    </div>
+    <div class="control-group">
+      <span class="label">HYDRO FLOW</span>
+      <input type="range" id="flow-slider" min="0.2" max="2.0" step="0.05" value="1.0" />
+    </div>
+    <button id="audio-toggle" class="secondary-btn">Audio: ON (Click to Mute)</button>
+  </div>
+
+  <!-- Bottom Interactive Monochord Control Deck -->
+  <section class="hud-panel bottom-deck">
+    <div class="station-tabs">
+      <button class="station-tab active" data-station="0">Station A: Bass Dynamo (110 Hz)</button>
+      <button class="station-tab" data-station="1">Station B: Tenor Dynamo (165 Hz)</button>
+      <button class="station-tab" data-station="2">Station C: Treble Dynamo (220 Hz)</button>
+    </div>
+
+    <div class="deck-grid">
+      <div class="bridge-control">
+        <div class="control-header">
+          <span class="label">MOVABLE BRIDGE POSITION</span>
+          <span id="ratio-readout" class="mono-readout">Ratio: 1.000 (1:1) | 110.0 Hz</span>
+        </div>
+        <input type="range" id="bridge-slider" min="0.20" max="0.95" step="0.001" value="0.50" />
+        <div class="preset-row">
+          <button class="preset-btn" data-ratio="1.0">1:1 Unison</button>
+          <button class="preset-btn" data-ratio="0.5">1:2 Octave</button>
+          <button class="preset-btn" data-ratio="0.6667">2:3 Fifth</button>
+          <button class="preset-btn" data-ratio="0.75">3:4 Fourth</button>
+          <button class="preset-btn" data-ratio="0.8">4:5 Maj 3rd</button>
+        </div>
+      </div>
+
+      <div class="action-panel">
+        <button id="pluck-btn" class="primary-btn">PLUCK STRING</button>
+        <button id="verify-btn" class="verify-btn">LOCK RATIO</button>
+      </div>
+    </div>
+  </section>
+
+  <script type="module" src="main.js"></script>
+</body>
+</html>

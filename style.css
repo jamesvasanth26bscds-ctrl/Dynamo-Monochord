@@ -1,0 +1,266 @@
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #070b10;
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  color: #e6edf3;
+  user-select: none;
+}
+
+#canvas-container {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+}
+
+.hud-panel {
+  position: fixed;
+  z-index: 10;
+  background: rgba(11, 17, 26, 0.78);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(94, 179, 246, 0.22);
+  border-radius: 12px;
+  padding: 14px 18px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
+}
+
+.top-left {
+  top: 16px;
+  left: 16px;
+  max-width: 380px;
+}
+
+.badge {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: #5eb3f6;
+  background: rgba(94, 179, 246, 0.12);
+  border: 1px solid rgba(94, 179, 246, 0.3);
+  padding: 3px 8px;
+  border-radius: 4px;
+  margin-bottom: 6px;
+}
+
+h1 {
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: #ffffff;
+  margin-bottom: 6px;
+}
+
+.objective-text {
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: #b4c6d8;
+  margin-bottom: 12px;
+}
+
+.challenge-box {
+  background: rgba(18, 29, 44, 0.85);
+  border: 1px solid rgba(240, 180, 75, 0.35);
+  border-radius: 8px;
+  padding: 10px 12px;
+}
+
+.challenge-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #f0b44b;
+  margin-bottom: 4px;
+}
+
+.status-pill {
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 10px;
+  background: rgba(240, 180, 75, 0.18);
+  color: #f0b44b;
+}
+
+.status-pill.locked {
+  background: rgba(63, 185, 80, 0.22);
+  color: #56d364;
+}
+
+.challenge-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: #fff;
+  margin-bottom: 3px;
+}
+
+.challenge-desc {
+  font-size: 12px;
+  color: #9fb3c8;
+  line-height: 1.35;
+}
+
+.top-right {
+  top: 16px;
+  right: 16px;
+  width: 260px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.control-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.label {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: #8ba3bc;
+}
+
+.btn-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 5px;
+}
+
+button {
+  cursor: pointer;
+  border: 1px solid rgba(139, 163, 188, 0.28);
+  background: rgba(25, 38, 56, 0.85);
+  color: #dbe7f3;
+  border-radius: 6px;
+  padding: 6px 8px;
+  font-size: 11px;
+  font-weight: 600;
+  transition: all 0.15s ease;
+}
+
+button:hover {
+  background: rgba(45, 68, 98, 0.9);
+  border-color: rgba(94, 179, 246, 0.6);
+}
+
+button.active {
+  background: rgba(94, 179, 246, 0.24);
+  border-color: #5eb3f6;
+  color: #ffffff;
+}
+
+input[type="range"] {
+  width: 100%;
+  accent-color: #f0b44b;
+  cursor: pointer;
+}
+
+.secondary-btn {
+  width: 100%;
+  padding: 7px 10px;
+}
+
+.bottom-deck {
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(760px, calc(100vw - 32px));
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.station-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.station-tab.active {
+  background: rgba(240, 180, 75, 0.22);
+  border-color: #f0b44b;
+  color: #ffda8e;
+}
+
+.deck-grid {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 16px;
+  align-items: center;
+}
+
+.bridge-control {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.control-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.mono-readout {
+  font-family: 'Consolas', 'Courier New', monospace;
+  font-size: 12.5px;
+  color: #5eb3f6;
+  font-weight: 700;
+}
+
+.preset-row {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.preset-btn {
+  flex: 1;
+  min-width: 78px;
+  font-size: 11px;
+}
+
+.action-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 150px;
+}
+
+.primary-btn {
+  background: linear-gradient(135deg, #d97706, #f59e0b);
+  border-color: #fbbf24;
+  color: #111827;
+  font-weight: 800;
+  padding: 10px 14px;
+  font-size: 12px;
+  letter-spacing: 0.05em;
+}
+
+.primary-btn:hover {
+  background: linear-gradient(135deg, #f59e0b, #fbbf24);
+}
+
+.verify-btn {
+  background: rgba(63, 185, 80, 0.18);
+  border-color: rgba(63, 185, 80, 0.55);
+  color: #7ee787;
+  padding: 8px 12px;
+  font-weight: 700;
+}
+
+.verify-btn:hover {
+  background: rgba(63, 185, 80, 0.32);
+}

@@ -1,0 +1,627 @@
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+// --- Scene, Camera, Renderer ---
+const container = document.getElementById('canvas-container');
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x070c12);
+scene.fog = new THREE.FogExp2(0x070c12, 0.022);
+
+const camera = new THREE.PerspectiveCamera(
+  50,
+  window.innerWidth / window.innerHeight,
+  0.1,
+  150
+);
+camera.position.set(0, 7.5, 16.5);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.15;
+container.appendChild(renderer.domElement);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.06;
+controls.maxPolarAngle = Math.PI * 0.48;
+controls.minDistance = 3;
+controls.maxDistance = 32;
+controls.target.set(0, 0.5, 0);
+
+// --- Lighting ---
+const ambientLight = new THREE.AmbientLight(0x3a546e, 1.1);
+scene.add(ambientLight);
+
+const mainDirLight = new THREE.DirectionalLight(0xffeedd, 1.8);
+mainDirLight.position.set(8, 18, 10);
+mainDirLight.castShadow = true;
+mainDirLight.shadow.mapSize.set(2048, 2048);
+mainDirLight.shadow.camera.near = 1;
+mainDirLight.shadow.camera.far = 45;
+const d = 16;
+mainDirLight.shadow.camera.left = -d;
+mainDirLight.shadow.camera.right = d;
+mainDirLight.shadow.camera.top = d;
+mainDirLight.shadow.camera.bottom = -d;
+scene.add(mainDirLight);
+
+// Cool hydro-pit underglow
+const waterGlow = new THREE.PointLight(0x00d4ff, 4.5, 24, 1.5);
+waterGlow.position.set(0, -2.2, 0);
+scene.add(waterGlow);
+
+// Warm industrial work lights over the monochord deck
+[-5.5, 0, 5.5].forEach((x) => {
+  const lamp = new THREE.PointLight(0xffaa44, 2.2, 12, 1.6);
+  lamp.position.set(x, 4.5, 2.5);
+  scene.add(lamp);
+});
+
+// --- Materials ---
+const concreteMat = new THREE.MeshStandardMaterial({
+  color: 0x262d36,
+  roughness: 0.9,
+  metalness: 0.1
+});
+const darkSteelMat = new THREE.MeshStandardMaterial({
+  color: 0x1c242e,
+  roughness: 0.45,
+  metalness: 0.8
+});
+const brassMat = new THREE.MeshStandardMaterial({
+  color: 0xd4a243,
+  roughness: 0.28,
+  metalness: 0.88
+});
+const copperMat = new THREE.MeshStandardMaterial({
+  color: 0xb85d38,
+  roughness: 0.32,
+  metalness: 0.85
+});
+const chromeMat = new THREE.MeshStandardMaterial({
+  color: 0xcfd8e3,
+  roughness: 0.18,
+  metalness: 0.95
+});
+
+// --- 1. Hydroelectric Turbine Pit Environment ---
+const pitGroup = new THREE.Group();
+scene.add(pitGroup);
+
+// Cylindrical concrete pit wall
+const pitRadius = 15;
+const pitWallGeo = new THREE.CylinderGeometry(pitRadius, pitRadius, 12, 48, 1, true);
+const pitWallMat = new THREE.MeshStandardMaterial({
+  color: 0x1e252d,
+  roughness: 0.92,
+  metalness: 0.08,
+  side: THREE.BackSide
+});
+const pitWall = new THREE.Mesh(pitWallGeo, pitWallMat);
+pitWall.position.y = 0.5;
+pitGroup.add(pitWall);
+
+// Pit floor
+const pitFloor = new THREE.Mesh(
+  new THREE.CircleGeometry(pitRadius, 48),
+  concreteMat
+);
+pitFloor.rotation.x = -Math.PI / 2;
+pitFloor.position.y = -5.2;
+pitGroup.add(pitFloor);
+
+// Vertical concrete ribs along the pit wall
+for (let i = 0; i < 16; i++) {
+  const angle = (i / 16) * Math.PI * 2;
+  const rib = new THREE.Mesh(new THREE.BoxGeometry(0.6, 12, 0.8), concreteMat);
+  rib.position.set(
+    Math.cos(angle) * (pitRadius - 0.3),
+    0.5,
+    Math.sin(angle) * (pitRadius - 0.3)
+  );
+  rib.rotation.y = -angle;
+  pitGroup.add(rib);
+}
+
+// --- 2. Flowing Water Surface & Intake Streams ---
+const waterGeo = new THREE.PlaneGeometry(pitRadius * 1.98, pitRadius * 1.98, 64, 64);
+waterGeo.rotateX(-Math.PI / 2);
+const waterMat = new THREE.MeshStandardMaterial({
+  color: 0x0a4f6e,
+  emissive: 0x032233,
+  roughness: 0.15,
+  metalness: 0.35,
+  transparent: true,
+  opacity: 0.88
+});
+const waterMesh = new THREE.Mesh(waterGeo, waterMat);
+waterMesh.position.y = -3.6;
+pitGroup.add(waterMesh);
+
+const waterBasePos = waterGeo.attributes.position.array.slice();
+
+// Water intake chutes pouring into the pit
+const intakeStreams = [];
+[-6, 6].forEach((xPos) => {
+  const chute = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.2, 3.0), darkSteelMat);
+  chute.position.set(xPos, -0.8, -12.8);
+  pitGroup.add(chute);
+
+  const streamGeo = new THREE.CylinderGeometry(0.65, 0.95, 3.4, 16, 8, true);
+  const streamMat = new THREE.MeshStandardMaterial({
+    color: 0x38bdf8,
+    emissive: 0x0ea5e9,
+    emissiveIntensity: 0.35,
+    transparent: true,
+    opacity: 0.65,
+    roughness: 0.1
+  });
+  const stream = new THREE.Mesh(streamGeo, streamMat);
+  stream.position.set(xPos, -2.3, -11.2);
+  stream.rotation.x = 0.28;
+  pitGroup.add(stream);
+  intakeStreams.push(stream);
+});
+
+// --- 3. Large Rotating Turbines ---
+const turbines = [];
+const turbinePositions = [-5.5, 0, 5.5];
+
+turbinePositions.forEach((xPos) => {
+  const tGroup = new THREE.Group();
+  tGroup.position.set(xPos, -3.4, -1.5);
+
+  // Central hub
+  const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.9, 1.2, 24), darkSteelMat);
+  tGroup.add(hub);
+
+  // 12 curved turbine blades
+  for (let b = 0; b < 12; b++) {
+    const angle = (b / 12) * Math.PI * 2;
+    const blade = new THREE.Mesh(
+      new THREE.BoxGeometry(1.6, 0.55, 0.12),
+      chromeMat
+    );
+    blade.position.set(Math.cos(angle) * 1.4, -0.1, Math.sin(angle) * 1.4);
+    blade.rotation.y = -angle + 0.45;
+    blade.rotation.x = 0.35;
+    tGroup.add(blade);
+  }
+
+  // Outer governor ring
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(2.25, 0.14, 12, 36), brassMat);
+  ring.rotation.x = Math.PI / 2;
+  tGroup.add(ring);
+
+  // Vertical drive shaft rising to the mechanical platform
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 5.0, 16), chromeMat);
+  shaft.position.y = 2.5;
+  tGroup.add(shaft);
+
+  // Foam ring on water surface
+  const foam = new THREE.Mesh(
+    new THREE.RingGeometry(1.9, 2.6, 32),
+    new THREE.MeshBasicMaterial({
+      color: 0xbae6fd,
+      transparent: true,
+      opacity: 0.35,
+      side: THREE.DoubleSide
+    })
+  );
+  foam.rotation.x = -Math.PI / 2;
+  foam.position.y = -0.15;
+  tGroup.add(foam);
+
+  pitGroup.add(tGroup);
+  turbines.push(tGroup);
+});
+
+// --- 4. Mechanical Platforms & Catwalks ---
+const platformGroup = new THREE.Group();
+scene.add(platformGroup);
+
+// Main elevated deck
+const deckMesh = new THREE.Mesh(
+  new THREE.BoxGeometry(17.5, 0.35, 5.4),
+  darkSteelMat
+);
+deckMesh.position.set(0, 0.8, 0.8);
+deckMesh.receiveShadow = true;
+deckMesh.castShadow = true;
+platformGroup.add(deckMesh);
+
+// Support pillars
+[-7.5, 0, 7.5].forEach((x) => {
+  [-1.5, 3.0].forEach((z) => {
+    const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.22, 6.2, 12), darkSteelMat);
+    pillar.position.set(x, -2.3, z);
+    platformGroup.add(pillar);
+  });
+});
+
+// Safety railings along front and back of deck
+const railMat = brassMat;
+[-1.8, 3.4].forEach((z) => {
+  const topRail = new THREE.Mesh(new THREE.BoxGeometry(17.4, 0.06, 0.06), railMat);
+  topRail.position.set(0, 1.85, z);
+  platformGroup.add(topRail);
+
+  for (let x = -8.5; x <= 8.5; x += 2.125) {
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.9, 8), darkSteelMat);
+    post.position.set(x, 1.4, z);
+    platformGroup.add(post);
+  }
+});
+
+// --- 5. Flywheel-Coil Monochord Assemblies (3 Stations) ---
+const stations = [];
+const stationConfigs = [
+  { name: 'Station A: Bass Dynamo', x: -5.5, baseFreq: 110, color: 0x38bdf8 },
+  { name: 'Station B: Tenor Dynamo', x: 0, baseFreq: 165, color: 0xf59e0b },
+  { name: 'Station C: Treble Dynamo', x: 5.5, baseFreq: 220, color: 0x34d399 }
+];
+
+const STRING_LENGTH = 3.4;
+const STRING_SEGMENTS = 64;
+
+stationConfigs.forEach((cfg, idx) => {
+  const stGroup = new THREE.Group();
+  stGroup.position.set(cfg.x, 1.0, 0.8);
+
+  // Soundboard / Monochord Bed
+  const bed = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.25, 4.2), darkSteelMat);
+  bed.position.set(0, 0.15, 0.2);
+  bed.castShadow = true;
+  bed.receiveShadow = true;
+  stGroup.add(bed);
+
+  // Calibrated brass ratio rail
+  const rail = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.08, STRING_LENGTH), brassMat);
+  rail.position.set(-0.35, 0.31, 0.2);
+  stGroup.add(rail);
+
+  // Fixed Nut (back) and Anchor Bridge (front)
+  const nutZ = 0.2 - STRING_LENGTH / 2;
+  const anchorZ = 0.2 + STRING_LENGTH / 2;
+
+  const nut = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.22, 0.12), brassMat);
+  nut.position.set(0.1, 0.36, nutZ);
+  stGroup.add(nut);
+
+  const anchor = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.22, 0.12), brassMat);
+  anchor.position.set(0.1, 0.36, anchorZ);
+  stGroup.add(anchor);
+
+  // Flywheel mounted at the back, coupled to turbine shaft
+  const flywheelGroup = new THREE.Group();
+  flywheelGroup.position.set(0, 0.95, -2.15);
+
+  const fwRim = new THREE.Mesh(new THREE.TorusGeometry(0.85, 0.11, 14, 32), brassMat);
+  flywheelGroup.add(fwRim);
+
+  const fwHub = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.25, 16), chromeMat);
+  fwHub.rotation.x = Math.PI / 2;
+  flywheelGroup.add(fwHub);
+
+  for (let s = 0; s < 6; s++) {
+    const spoke = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.65, 0.06), darkSteelMat);
+    spoke.rotation.z = (s / 6) * Math.PI;
+    flywheelGroup.add(spoke);
+  }
+  stGroup.add(flywheelGroup);
+
+  // Electromagnetic Pickup Coils
+  const coilGroup = new THREE.Group();
+  coilGroup.position.set(0.1, 0.36, nutZ + 0.65);
+  [-0.14, 0.14].forEach((cx) => {
+    const bobbin = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.22, 16), copperMat);
+    bobbin.position.x = cx;
+    coilGroup.add(bobbin);
+  });
+  const coilLed = new THREE.Mesh(
+    new THREE.SphereGeometry(0.055, 12, 12),
+    new THREE.MeshBasicMaterial({ color: cfg.color })
+  );
+  coilLed.position.set(0, 0.16, 0);
+  coilGroup.add(coilLed);
+  stGroup.add(coilGroup);
+
+  // Movable Bridge
+  const bridge = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.26, 0.14), brassMat);
+  bridge.position.set(0.05, 0.38, nutZ + STRING_LENGTH * 0.5);
+  bridge.castShadow = true;
+  stGroup.add(bridge);
+
+  // Vibrating String (Line geometry updated every frame)
+  const stringPositions = new Float32Array((STRING_SEGMENTS + 1) * 3);
+  const stringGeo = new THREE.BufferGeometry();
+  stringGeo.setAttribute('position', new THREE.BufferAttribute(stringPositions, 3));
+  const stringMat = new THREE.LineBasicMaterial({ color: cfg.color, linewidth: 2 });
+  const stringLine = new THREE.Line(stringGeo, stringMat);
+  stGroup.add(stringLine);
+
+  scene.add(stGroup);
+
+  stations.push({
+    index: idx,
+    config: cfg,
+    group: stGroup,
+    flywheel: flywheelGroup,
+    bridge,
+    coilLed,
+    stringGeo,
+    nutZ,
+    anchorZ,
+    ratio: 0.5,
+    vibrationAmp: 0,
+    vibrationPhase: 0
+  });
+});
+
+// --- 6. Web Audio API Synthesizer ---
+let audioCtx = null;
+let audioEnabled = true;
+
+function pluckAudio(freq) {
+  if (!audioEnabled) return;
+  if (!audioCtx) {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  }
+  if (audioCtx.state === 'suspended') {
+    audioCtx.resume();
+  }
+
+  const now = audioCtx.currentTime;
+  const masterGain = audioCtx.createGain();
+  masterGain.gain.setValueAtTime(0.001, now);
+  masterGain.gain.exponentialRampToValueAtTime(0.28, now + 0.015);
+  masterGain.gain.exponentialRampToValueAtTime(0.0008, now + 2.2);
+
+  const filter = audioCtx.createBiquadFilter();
+  filter.type = 'lowpass';
+  filter.frequency.setValueAtTime(freq * 6, now);
+  filter.frequency.exponentialRampToValueAtTime(freq * 1.5, now + 1.5);
+
+  filter.connect(masterGain);
+  masterGain.connect(audioCtx.destination);
+
+  // Fundamental + overtones for metallic coil-pickup timbre
+  [1, 2, 3, 4].forEach((harmonic, i) => {
+    const osc = audioCtx.createOscillator();
+    osc.type = i % 2 === 0 ? 'triangle' : 'sawtooth';
+    osc.frequency.setValueAtTime(freq * harmonic, now);
+
+    const hGain = audioCtx.createGain();
+    hGain.gain.setValueAtTime(1 / (harmonic * 1.4), now);
+
+    osc.connect(hGain);
+    hGain.connect(filter);
+    osc.start(now);
+    osc.stop(now + 2.25);
+  });
+}
+
+// --- 7. Interactive State & Ratio Challenges ---
+let activeStationIdx = 0;
+let flowSpeed = 1.0;
+
+const challenges = [
+  {
+    title: 'Octave Division — 1 : 2 (0.500)',
+    desc: 'Slide the movable bridge to exactly 1/2 of the string length to double the fundamental frequency.',
+    targetRatio: 0.5,
+    tolerance: 0.015
+  },
+  {
+    title: 'Perfect Fifth — 2 : 3 (0.667)',
+    desc: 'Position the bridge at 2/3 of the string length to produce a resonant Perfect Fifth.',
+    targetRatio: 2 / 3,
+    tolerance: 0.015
+  },
+  {
+    title: 'Perfect Fourth — 3 : 4 (0.750)',
+    desc: 'Divide the string at 3/4 of its length to lock in the Perfect Fourth harmonic.',
+    targetRatio: 0.75,
+    tolerance: 0.015
+  },
+  {
+    title: 'Major Third — 4 : 5 (0.800)',
+    desc: 'Set the movable bridge to 4/5 of the string length to complete the harmonic synchronization.',
+    targetRatio: 0.8,
+    tolerance: 0.015
+  }
+];
+let currentChallengeIdx = 0;
+
+// UI Elements
+const bridgeSlider = document.getElementById('bridge-slider');
+const ratioReadout = document.getElementById('ratio-readout');
+const flowSlider = document.getElementById('flow-slider');
+const audioToggle = document.getElementById('audio-toggle');
+const pluckBtn = document.getElementById('pluck-btn');
+const verifyBtn = document.getElementById('verify-btn');
+const challengeStepEl = document.getElementById('challenge-step');
+const challengeStatusEl = document.getElementById('challenge-status');
+const challengeTitleEl = document.getElementById('challenge-title');
+const challengeDescEl = document.getElementById('challenge-desc');
+
+function updateReadout() {
+  const st = stations[activeStationIdx];
+  const r = st.ratio;
+  const freq = st.config.baseFreq / r;
+  ratioReadout.textContent = `Ratio: ${r.toFixed(3)} | ${freq.toFixed(1)} Hz`;
+  st.bridge.position.z = st.nutZ + STRING_LENGTH * r;
+}
+
+function updateChallengeUI() {
+  const ch = challenges[currentChallengeIdx];
+  challengeStepEl.textContent = `TARGET ${currentChallengeIdx + 1} OF ${challenges.length}`;
+  challengeTitleEl.textContent = ch.title;
+  challengeDescEl.textContent = ch.desc;
+  challengeStatusEl.textContent = 'ALIGNING';
+  challengeStatusEl.classList.remove('locked');
+}
+
+function triggerPluck(idx = activeStationIdx) {
+  const st = stations[idx];
+  st.vibrationAmp = 0.14;
+  const freq = st.config.baseFreq / st.ratio;
+  pluckAudio(freq);
+}
+
+// Event Listeners
+document.querySelectorAll('.station-tab').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.station-tab').forEach((b) => b.classList.remove('active'));
+    btn.classList.add('active');
+    activeStationIdx = parseInt(btn.dataset.station, 10);
+    bridgeSlider.value = stations[activeStationIdx].ratio;
+    updateReadout();
+  });
+});
+
+bridgeSlider.addEventListener('input', (e) => {
+  stations[activeStationIdx].ratio = parseFloat(e.target.value);
+  updateReadout();
+});
+
+document.querySelectorAll('.preset-btn').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const r = parseFloat(btn.dataset.ratio);
+    stations[activeStationIdx].ratio = r;
+    bridgeSlider.value = r;
+    updateReadout();
+    triggerPluck();
+  });
+});
+
+pluckBtn.addEventListener('click', () => triggerPluck());
+
+verifyBtn.addEventListener('click', () => {
+  const ch = challenges[currentChallengeIdx];
+  const st = stations[activeStationIdx];
+  const diff = Math.abs(st.ratio - ch.targetRatio);
+  if (diff <= ch.tolerance) {
+    challengeStatusEl.textContent = 'LOCKED';
+    challengeStatusEl.classList.add('locked');
+    triggerPluck();
+    setTimeout(() => {
+      currentChallengeIdx = (currentChallengeIdx + 1) % challenges.length;
+      updateChallengeUI();
+    }, 1400);
+  } else {
+    challengeStatusEl.textContent = 'OFF-RATIO';
+    setTimeout(() => {
+      challengeStatusEl.textContent = 'ALIGNING';
+    }, 900);
+  }
+});
+
+flowSlider.addEventListener('input', (e) => {
+  flowSpeed = parseFloat(e.target.value);
+});
+
+audioToggle.addEventListener('click', () => {
+  audioEnabled = !audioEnabled;
+  audioToggle.textContent = audioEnabled ? 'Audio: ON (Click to Mute)' : 'Audio: OFF (Muted)';
+});
+
+// Camera Presets
+const camPresets = {
+  overview: { pos: [0, 7.5, 16.5], target: [0, 0.5, 0] },
+  deck: { pos: [0, 3.8, 7.5], target: [0, 1.3, 0.8] },
+  closeup: { pos: [-3.2, 2.5, 3.6], target: [-5.5, 1.35, 0.2] }
+};
+
+document.querySelectorAll('.cam-btn').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.cam-btn').forEach((b) => b.classList.remove('active'));
+    btn.classList.add('active');
+    const p = camPresets[btn.dataset.cam];
+    camera.position.set(...p.pos);
+    controls.target.set(...p.target);
+  });
+});
+
+// Initialize UI
+updateReadout();
+updateChallengeUI();
+
+// --- 8. Animation Loop ---
+const clock = new THREE.Clock();
+
+function animate() {
+  requestAnimationFrame(animate);
+  const dt = Math.min(clock.getDelta(), 0.05);
+  const elapsed = clock.getElapsedTime();
+
+  // Rotate turbines & flywheels proportional to hydro flow
+  turbines.forEach((t, i) => {
+    t.rotation.y += dt * 1.4 * flowSpeed * (i % 2 === 0 ? 1 : -1);
+  });
+
+  // Animate water surface waves
+  const posAttr = waterGeo.attributes.position;
+  for (let i = 0; i < posAttr.count; i++) {
+    const bx = waterBasePos[i * 3];
+    const bz = waterBasePos[i * 3 + 2];
+    const wave =
+      Math.sin(bx * 0.7 + elapsed * 2.5 * flowSpeed) * 0.12 +
+      Math.cos(bz * 0.8 - elapsed * 2.1 * flowSpeed) * 0.1;
+    posAttr.setY(i, wave);
+  }
+  posAttr.needsUpdate = true;
+  waterGeo.computeVertexNormals();
+
+  // Update flywheels & vibrating strings
+  stations.forEach((st, idx) => {
+    st.flywheel.rotation.z -= dt * 2.8 * flowSpeed;
+
+    if (st.vibrationAmp > 0.0005) {
+      st.vibrationAmp *= Math.pow(0.25, dt);
+      st.vibrationPhase += dt * (45 + idx * 12);
+      st.coilLed.scale.setScalar(1 + st.vibrationAmp * 4);
+    } else {
+      st.vibrationAmp = 0;
+      st.coilLed.scale.setScalar(1);
+    }
+
+    const pos = st.stringGeo.attributes.position.array;
+    const bridgeZ = st.nutZ + STRING_LENGTH * st.ratio;
+
+    for (let s = 0; s <= STRING_SEGMENTS; s++) {
+      const t = s / STRING_SEGMENTS;
+      const z = st.nutZ + t * STRING_LENGTH;
+      let yOffset = 0;
+
+      // Only the active segment (between nut and movable bridge) vibrates
+      if (z <= bridgeZ && st.vibrationAmp > 0) {
+        const localT = (z - st.nutZ) / (bridgeZ - st.nutZ);
+        const standingWave =
+          Math.sin(localT * Math.PI) * Math.sin(st.vibrationPhase) +
+          0.35 * Math.sin(localT * Math.PI * 2) * Math.sin(st.vibrationPhase * 2);
+        yOffset = standingWave * st.vibrationAmp;
+      }
+
+      pos[s * 3] = 0.1;
+      pos[s * 3 + 1] = 0.48 + yOffset;
+      pos[s * 3 + 2] = z;
+    }
+    st.stringGeo.attributes.position.needsUpdate = true;
+  });
+
+  controls.update();
+  renderer.render(scene, camera);
+}
+
+animate();
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
