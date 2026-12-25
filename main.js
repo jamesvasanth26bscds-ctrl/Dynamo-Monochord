@@ -259,6 +259,7 @@ const railMat = brassMat;
 
 // --- 5. Flywheel-Coil Monochord Assemblies (3 Stations) ---
 const stations = [];
+const interactiveMeshes = [];
 const stationConfigs = [
   { name: 'Station A: Bass Dynamo', x: -5.5, baseFreq: 110, color: 0x38bdf8 },
   { name: 'Station B: Tenor Dynamo', x: 0, baseFreq: 165, color: 0xf59e0b },
@@ -314,12 +315,30 @@ stationConfigs.forEach((cfg, idx) => {
   }
   stGroup.add(flywheelGroup);
 
+  const flywheelInfo = {
+    stationIndex: idx,
+    componentKey: 'flywheel',
+    title: `${cfg.name} — Brass Flywheel`,
+    description: 'Stores rotational inertia from the hydroelectric turbine shaft below, smoothing water turbulence and driving steady electromagnetic string excitation.'
+  };
+  fwRim.userData = flywheelInfo;
+  fwHub.userData = flywheelInfo;
+  interactiveMeshes.push(fwRim, fwHub);
+
   // Electromagnetic Pickup Coils
   const coilGroup = new THREE.Group();
   coilGroup.position.set(0.1, 0.36, nutZ + 0.65);
+  const coilInfo = {
+    stationIndex: idx,
+    componentKey: 'coil',
+    title: `${cfg.name} — Pickup Coils`,
+    description: 'Copper-wound bobbins that couple the flywheel’s magnetic field to the string, sensing flux variations and sustaining harmonic oscillation.'
+  };
   [-0.14, 0.14].forEach((cx) => {
-    const bobbin = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.22, 16), copperMat);
+    const bobbin = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.22, 16), copperMat.clone());
     bobbin.position.x = cx;
+    bobbin.userData = coilInfo;
+    interactiveMeshes.push(bobbin);
     coilGroup.add(bobbin);
   });
   const coilLed = new THREE.Mesh(
@@ -331,9 +350,16 @@ stationConfigs.forEach((cfg, idx) => {
   stGroup.add(coilGroup);
 
   // Movable Bridge
-  const bridge = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.26, 0.14), brassMat);
+  const bridge = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.26, 0.14), brassMat.clone());
   bridge.position.set(0.05, 0.38, nutZ + STRING_LENGTH * 0.5);
   bridge.castShadow = true;
+  bridge.userData = {
+    stationIndex: idx,
+    componentKey: 'bridge',
+    title: `${cfg.name} — Movable Bridge`,
+    description: 'Slides along the calibrated brass rail to divide the vibrating string into exact harmonic ratios (1:2, 2:3, 3:4, 4:5).'
+  };
+  interactiveMeshes.push(bridge);
   stGroup.add(bridge);
 
   // Vibrating String (Line geometry updated every frame)
@@ -343,6 +369,21 @@ stationConfigs.forEach((cfg, idx) => {
   const stringMat = new THREE.LineBasicMaterial({ color: cfg.color, linewidth: 2 });
   const stringLine = new THREE.Line(stringGeo, stringMat);
   stGroup.add(stringLine);
+
+  // Invisible hit-box for easy string clicking
+  const stringHitBox = new THREE.Mesh(
+    new THREE.BoxGeometry(0.35, 0.3, STRING_LENGTH),
+    new THREE.MeshBasicMaterial({ visible: false })
+  );
+  stringHitBox.position.set(0.1, 0.48, 0.2);
+  stringHitBox.userData = {
+    stationIndex: idx,
+    componentKey: 'string',
+    title: `${cfg.name} — Vibrating String`,
+    description: 'Oscillates in standing-wave harmonics between the fixed nut and movable bridge. Click to pluck or enable Flywheel Drive to sustain.'
+  };
+  interactiveMeshes.push(stringHitBox);
+  stGroup.add(stringHitBox);
 
   scene.add(stGroup);
 
@@ -408,6 +449,7 @@ function pluckAudio(freq) {
 // --- 7. Interactive State & Ratio Challenges ---
 let activeStationIdx = 0;
 let flowSpeed = 1.0;
+let flywheelDrive = false;
 
 const challenges = [
   {
@@ -442,6 +484,9 @@ const bridgeSlider = document.getElementById('bridge-slider');
 const ratioReadout = document.getElementById('ratio-readout');
 const flowSlider = document.getElementById('flow-slider');
 const audioToggle = document.getElementById('audio-toggle');
+const driveToggle = document.getElementById('drive-toggle');
+const inspectorTitle = document.getElementById('inspector-title');
+const inspectorDesc = document.getElementById('inspector-desc');
 const pluckBtn = document.getElementById('pluck-btn');
 const verifyBtn = document.getElementById('verify-btn');
 const challengeStepEl = document.getElementById('challenge-step');
@@ -530,6 +575,66 @@ audioToggle.addEventListener('click', () => {
   audioToggle.textContent = audioEnabled ? 'Audio: ON (Click to Mute)' : 'Audio: OFF (Muted)';
 });
 
+driveToggle.addEventListener('click', () => {
+  flywheelDrive = !flywheelDrive;
+  driveToggle.textContent = flywheelDrive ? 'Flywheel Drive: ON' : 'Flywheel Drive: OFF';
+  driveToggle.classList.toggle('active', flywheelDrive);
+});
+
+// --- 3D Raycasting for Component Highlight & Inspection ---
+const raycaster = new THREE.Raycaster();
+const pointer = new THREE.Vector2();
+let hoveredMesh = null;
+
+function setHighlight(mesh, active) {
+  if (!mesh || !mesh.material || !mesh.material.emissive) return;
+  mesh.material.emissive.setHex(active ? 0x38bdf8 : 0x000000);
+  mesh.material.emissiveIntensity = active ? 0.55 : 0;
+}
+
+renderer.domElement.addEventListener('pointermove', (e) => {
+  pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+  pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+  raycaster.setFromCamera(pointer, camera);
+
+  const hits = raycaster.intersectObjects(interactiveMeshes, false);
+  const hitMesh = hits.length > 0 ? hits[0].object : null;
+
+  if (hoveredMesh !== hitMesh) {
+    setHighlight(hoveredMesh, false);
+    hoveredMesh = hitMesh;
+    setHighlight(hoveredMesh, true);
+    renderer.domElement.style.cursor = hoveredMesh ? 'pointer' : 'default';
+  }
+});
+
+renderer.domElement.addEventListener('pointerdown', (e) => {
+  pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+  pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+  raycaster.setFromCamera(pointer, camera);
+
+  const hits = raycaster.intersectObjects(interactiveMeshes, false);
+  if (hits.length > 0) {
+    const info = hits[0].object.userData;
+    if (info && info.title) {
+      inspectorTitle.textContent = info.title;
+      inspectorDesc.textContent = info.description;
+
+      // Switch active station tab to match clicked assembly
+      activeStationIdx = info.stationIndex;
+      document.querySelectorAll('.station-tab').forEach((b, i) => {
+        b.classList.toggle('active', i === activeStationIdx);
+      });
+      bridgeSlider.value = stations[activeStationIdx].ratio;
+      updateReadout();
+
+      if (info.componentKey === 'string' || info.componentKey === 'flywheel') {
+        triggerPluck(activeStationIdx);
+      }
+    }
+  }
+});
+
 // Camera Presets
 const camPresets = {
   overview: { pos: [0, 7.5, 16.5], target: [0, 0.5, 0] },
@@ -581,7 +686,12 @@ function animate() {
   stations.forEach((st, idx) => {
     st.flywheel.rotation.z -= dt * 2.8 * flowSpeed;
 
-    if (st.vibrationAmp > 0.0005) {
+    if (flywheelDrive) {
+      const targetAmp = 0.055 * flowSpeed;
+      st.vibrationAmp = Math.max(st.vibrationAmp, targetAmp);
+      st.vibrationPhase += dt * (45 + idx * 12);
+      st.coilLed.scale.setScalar(1 + st.vibrationAmp * 4);
+    } else if (st.vibrationAmp > 0.0005) {
       st.vibrationAmp *= Math.pow(0.25, dt);
       st.vibrationPhase += dt * (45 + idx * 12);
       st.coilLed.scale.setScalar(1 + st.vibrationAmp * 4);

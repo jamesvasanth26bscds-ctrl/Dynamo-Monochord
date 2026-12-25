@@ -172,6 +172,31 @@ input[type="range"] {
   padding: 7px 10px;
 }
 
+.secondary-btn.active {
+  background: rgba(240, 180, 75, 0.24);
+  border-color: #f0b44b;
+  color: #ffda8e;
+}
+
+.inspector-panel {
+  top: 235px;
+  right: 16px;
+  width: 260px;
+}
+
+.inspector-panel h2 {
+  font-size: 15px;
+  font-weight: 700;
+  color: #ffffff;
+  margin-bottom: 6px;
+}
+
+.inspector-desc {
+  font-size: 12px;
+  line-height: 1.45;
+  color: #b4c6d8;
+}
+
 .bottom-deck {
   bottom: 16px;
   left: 50%;

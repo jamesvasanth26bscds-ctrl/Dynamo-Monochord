@@ -51,7 +51,17 @@
       <input type="range" id="flow-slider" min="0.2" max="2.0" step="0.05" value="1.0" />
     </div>
     <button id="audio-toggle" class="secondary-btn">Audio: ON (Click to Mute)</button>
+    <button id="drive-toggle" class="secondary-btn">Flywheel Drive: OFF</button>
   </div>
+
+  <!-- Component Inspector Panel -->
+  <aside id="inspector-panel" class="hud-panel inspector-panel">
+    <div class="badge">COMPONENT INSPECTOR</div>
+    <h2 id="inspector-title">Click a 3D Component</h2>
+    <p id="inspector-desc" class="inspector-desc">
+      Click or hover over the <strong>Flywheel</strong>, <strong>Pickup Coils</strong>, <strong>Movable Bridge</strong>, or <strong>Vibrating String</strong> on any monochord assembly to inspect how the flywheel controls string movement.
+    </p>
+  </aside>
 
   <!-- Bottom Interactive Monochord Control Deck -->
   <section class="hud-panel bottom-deck">
