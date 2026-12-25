@@ -285,6 +285,16 @@ stationConfigs.forEach((cfg, idx) => {
   rail.position.set(-0.35, 0.31, 0.2);
   stGroup.add(rail);
 
+  // Position indicator ticks along the rail for key ratios
+  [0.5, 2 / 3, 0.75, 0.8].forEach((r) => {
+    const tick = new THREE.Mesh(
+      new THREE.BoxGeometry(0.24, 0.02, 0.03),
+      new THREE.MeshBasicMaterial({ color: 0x5eb3f6 })
+    );
+    tick.position.set(-0.35, 0.36, 0.2 - STRING_LENGTH / 2 + STRING_LENGTH * r);
+    stGroup.add(tick);
+  });
+
   // Fixed Nut (back) and Anchor Bridge (front)
   const nutZ = 0.2 - STRING_LENGTH / 2;
   const anchorZ = 0.2 + STRING_LENGTH / 2;
@@ -353,6 +363,14 @@ stationConfigs.forEach((cfg, idx) => {
   const bridge = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.26, 0.14), brassMat.clone());
   bridge.position.set(0.05, 0.38, nutZ + STRING_LENGTH * 0.5);
   bridge.castShadow = true;
+
+  // Glowing position indicator needle on the bridge
+  const indicator = new THREE.Mesh(
+    new THREE.BoxGeometry(0.16, 0.08, 0.04),
+    new THREE.MeshBasicMaterial({ color: 0xf0b44b })
+  );
+  indicator.position.set(-0.38, 0.14, 0);
+  bridge.add(indicator);
   bridge.userData = {
     stationIndex: idx,
     componentKey: 'bridge',
@@ -584,10 +602,37 @@ driveToggle.addEventListener('click', () => {
   driveToggle.classList.toggle('active', flywheelDrive);
 });
 
-// --- 3D Raycasting for Component Highlight & Inspection ---
+// Nudge buttons & Keyboard Arrow controls
+function setActiveRatio(newRatio) {
+  const clamped = Math.min(0.95, Math.max(0.2, newRatio));
+  stations[activeStationIdx].ratio = clamped;
+  bridgeSlider.value = clamped;
+  updateReadout();
+}
+
+document.getElementById('nudge-left').addEventListener('click', () => {
+  setActiveRatio(stations[activeStationIdx].ratio - 0.01);
+});
+
+document.getElementById('nudge-right').addEventListener('click', () => {
+  setActiveRatio(stations[activeStationIdx].ratio + 0.01);
+});
+
+window.addEventListener('keydown', (e) => {
+  if (e.key === 'ArrowLeft') {
+    setActiveRatio(stations[activeStationIdx].ratio - 0.01);
+  } else if (e.key === 'ArrowRight') {
+    setActiveRatio(stations[activeStationIdx].ratio + 0.01);
+  }
+});
+
+// --- 3D Raycasting for Component Highlight, Dragging & Inspection ---
 const raycaster = new THREE.Raycaster();
 const pointer = new THREE.Vector2();
+const dragPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -1.38);
+const dragIntersect = new THREE.Vector3();
 let hoveredMesh = null;
+let draggingBridge = false;
 
 function setHighlight(mesh, active) {
   if (!mesh || !mesh.material || !mesh.material.emissive) return;
@@ -599,6 +644,16 @@ renderer.domElement.addEventListener('pointermove', (e) => {
   pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
   pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
   raycaster.setFromCamera(pointer, camera);
+
+  if (draggingBridge) {
+    if (raycaster.ray.intersectPlane(dragPlane, dragIntersect)) {
+      const st = stations[activeStationIdx];
+      const localZ = dragIntersect.z - st.group.position.z;
+      const newRatio = (localZ - st.nutZ) / STRING_LENGTH;
+      setActiveRatio(newRatio);
+    }
+    return;
+  }
 
   const hits = raycaster.intersectObjects(interactiveMeshes, false);
   const hitMesh = hits.length > 0 ? hits[0].object : null;
@@ -631,10 +686,22 @@ renderer.domElement.addEventListener('pointerdown', (e) => {
       bridgeSlider.value = stations[activeStationIdx].ratio;
       updateReadout();
 
-      if (info.componentKey === 'string' || info.componentKey === 'flywheel') {
+      if (info.componentKey === 'bridge') {
+        draggingBridge = true;
+        controls.enabled = false;
+        renderer.domElement.style.cursor = 'grabbing';
+      } else if (info.componentKey === 'string' || info.componentKey === 'flywheel') {
         triggerPluck(activeStationIdx);
       }
     }
+  }
+});
+
+window.addEventListener('pointerup', () => {
+  if (draggingBridge) {
+    draggingBridge = false;
+    controls.enabled = true;
+    renderer.domElement.style.cursor = hoveredMesh ? 'pointer' : 'default';
   }
 });
 

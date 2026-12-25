@@ -78,7 +78,12 @@
           <span id="ratio-readout" class="mono-readout">Ratio: 1.000 | 110.0 Hz</span>
         </div>
         <div id="wave-readout" class="label" style="color: #56d364;">Active Length: 50.0% | Vibration: 2.00× Fundamental</div>
-        <input type="range" id="bridge-slider" min="0.20" max="0.95" step="0.001" value="0.50" />
+        <div style="display: flex; gap: 6px; align-items: center;">
+          <button id="nudge-left" class="preset-btn" style="flex: 0 0 auto; min-width: 36px;">◀</button>
+          <input type="range" id="bridge-slider" min="0.20" max="0.95" step="0.001" value="0.50" />
+          <button id="nudge-right" class="preset-btn" style="flex: 0 0 auto; min-width: 36px;">▶</button>
+        </div>
+        <div class="label" style="color: #8ba3bc; font-weight: 500;">Tip: Move bridge with <strong>← / →</strong> keys, <strong>drag</strong> it in 3D, or use the slider &amp; ◀ / ▶ buttons.</div>
         <div class="preset-row">
           <button class="preset-btn" data-ratio="1.0">1:1 Unison</button>
           <button class="preset-btn" data-ratio="0.5">1:2 Octave</button>
