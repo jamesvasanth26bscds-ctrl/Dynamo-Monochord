@@ -482,6 +482,7 @@ let currentChallengeIdx = 0;
 // UI Elements
 const bridgeSlider = document.getElementById('bridge-slider');
 const ratioReadout = document.getElementById('ratio-readout');
+const waveReadout = document.getElementById('wave-readout');
 const flowSlider = document.getElementById('flow-slider');
 const audioToggle = document.getElementById('audio-toggle');
 const driveToggle = document.getElementById('drive-toggle');
@@ -498,7 +499,9 @@ function updateReadout() {
   const st = stations[activeStationIdx];
   const r = st.ratio;
   const freq = st.config.baseFreq / r;
+  const mult = 1 / r;
   ratioReadout.textContent = `Ratio: ${r.toFixed(3)} | ${freq.toFixed(1)} Hz`;
+  waveReadout.textContent = `Active Length: ${(r * 100).toFixed(1)}% | Vibration Speed: ${mult.toFixed(2)}× Fundamental`;
   st.bridge.position.z = st.nutZ + STRING_LENGTH * r;
 }
 
@@ -711,9 +714,11 @@ function animate() {
       // Only the active segment (between nut and movable bridge) vibrates
       if (z <= bridgeZ && st.vibrationAmp > 0) {
         const localT = (z - st.nutZ) / (bridgeZ - st.nutZ);
+        const speedMult = 1 / st.ratio;
+        const phase = st.vibrationPhase * speedMult;
         const standingWave =
-          Math.sin(localT * Math.PI) * Math.sin(st.vibrationPhase) +
-          0.35 * Math.sin(localT * Math.PI * 2) * Math.sin(st.vibrationPhase * 2);
+          Math.sin(localT * Math.PI) * Math.sin(phase) +
+          0.35 * Math.sin(localT * Math.PI * 2) * Math.sin(phase * 2);
         yOffset = standingWave * st.vibrationAmp;
       }
 
